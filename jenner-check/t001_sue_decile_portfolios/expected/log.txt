@@ -1,0 +1,111 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* Mock stand-in for the "temp" view built from CRSP returns (permno, event-day count, sue1, exret, lagmcap) */
+5          data temp;
+6            call streaminit(7);
+7            do permno=1 to 20;
+8              sue1=(permno-10.5)/100;
+9              do count=0 to 4;
+10               rdq1='02feb1975'd;
+11               exret=round(sue1*0.05*(count+1)+(rand('uniform')-0.5)/100,0.0001);
+12               lagmcap=100+permno*10+count;
+13               output;
+14             end;
+15           end;
+16         run;
+
+NOTE: The data set WORK.TEMP has 100 observations and 6 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+17
+18         /*Create 10 ranks, and re assign the ranks on each count (i.e. new day)*/
+19         proc sort data=temp out=peadrets nodupkey; by count permno rdq1;run;
+NOTE: There were 100 observations read from the data set WORK.TEMP.
+NOTE: 0 observations with duplicate key values were deleted.
+NOTE: The data set WORK.PEADRETS has 100 observations and 6 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+20         proc rank data=peadrets out=peadrets groups=10;
+21           by count; var sue1;
+22           ranks sue1r;
+23         run;
+
+NOTE: There were 100 observations read from the data set WORK.PEADRETS.
+NOTE: The data set WORK.PEADRETS has 100 observations and 7 variables.
+NOTE: PROCEDURE RANK used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+24
+25         /*form portfolios based on SUEs*/
+26         proc sort data=peadrets (where=(not missing(sue1))) out=peadsue1; by count sue1r;run;
+NOTE: There were 100 observations read from the data set WORK.PEADRETS.
+      WHERE  not MISSING(sue1);
+NOTE: The data set WORK.PEADSUE1 has 100 observations and 7 variables.
+NOTE: PROCEDURE SORT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+27
+28         /*calculate market cap weighted average return for each sue-rank (sue1r) on each day (count) */
+29         proc means data=peadsue1 noprint;
+30           by count sue1r;
+31           var exret; weight lagmcap;
+32           output out=peadsue1port mean=/autoname;
+33         run;
+NOTE: There were 100 observations read from the data set WORK.PEADSUE1.
+NOTE: The data set WORK.PEADSUE1PORT has 50 observations and 5 variables.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+34         proc transpose data=peadsue1port out=peadsue1port;
+35           by count; id sue1r;
+36           var exret_mean;
+37         run;
+NOTE: The data set WORK.PEADSUE1PORT has 5 observations and 12 variables.
+NOTE: PROCEDURE TRANSPOSE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+38         /*label the portfolios (lowest rank as the most negative return portfolio)*/
+39         data peadsue1port; set peadsue1port ;
+40            if count=0 then do;
+41           _0=0;_1=0;_2=0;_3=0;_4=0;_5=0;_6=0;_7=0;_8=0;_9=0;end;
+42           label
+43           _0='Rets of Most negative SUE port' _1='Rets of SUE Portfolio #2'
+44           _2='Rets of SUE Portfolio #3'   _3='Rets of SUE Portfolio #4'
+45           _4='Rets of SUE Portfolio #5'   _5='Rets of SUE Portfolio #6'
+46           _6='Rets of SUE Portfolio #7'   _7='Rets of SUE Portfolio #8'
+47           _8='Rets of SUE Portfolio #9'
+48           _9='Rets of most positive SUE port';
+49            drop _name_;
+50         run;
+
+NOTE: There were 5 observations read from the data set WORK.PEADSUE1PORT.
+NOTE: The data set WORK.PEADSUE1PORT has 5 observations and 11 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+51         proc print data=peadsue1port; run;
+
+NOTE: There were 5 observations read from the data set WORK.PEADSUE1PORT.
+NOTE: PROCEDURE PRINT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

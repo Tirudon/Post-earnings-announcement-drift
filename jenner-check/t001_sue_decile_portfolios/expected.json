@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-30T04:49:04.852516Z",
+  "_captured_run_id": "r_ec33209df5c34d0ab9928ad85c07499d",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.PEADRETS has 100 observations",
+    "NOTE: The data set WORK.PEADSUE1PORT has 5 observations and 12 variables.",
+    "NOTE: The data set WORK.PEADSUE1PORT has 5 observations and 11 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
